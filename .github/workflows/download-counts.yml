@@ -1,0 +1,85 @@
+name: Release download counters
+
+on:
+  schedule:
+    - cron: '23 * * * *'
+  release:
+    types: [published]
+  push:
+    branches: [main]
+    paths: ['.github/workflows/download-counts.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-download-counts
+
+jobs:
+  counters:
+    if: github.repository == 'GGTonyG/rebaffych-releases'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Count public ZIP and update downloads
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          node <<'NODE'
+          const { execFileSync } = require('node:child_process');
+          const api = 'repos/' + process.env.GITHUB_REPOSITORY;
+          const gh = (...args) => execFileSync('gh', ['api', ...args], {encoding:'utf8', maxBuffer: 32*1024*1024});
+          const pages = JSON.parse(gh('--paginate', '--slurp', api + '/releases?per_page=100'));
+          let zip = 0, updates = 0;
+          for (const release of pages.flat()) {
+            if (release.draft) continue;
+            for (const asset of release.assets) {
+              if (asset.state !== 'uploaded') continue;
+              if (/^Rebaffych-\d+\.\d+\.\d+\.zip$/i.test(asset.name)) zip += asset.download_count;
+              if (asset.name === 'Rebaffych-update.exe') updates += asset.download_count;
+            }
+          }
+          if (![zip, updates].every(Number.isSafeInteger) || !pages.flat().length) throw Error('Bad release data');
+          console.log({zip, updates});
+          const digits = Math.max(2, String(zip).length, String(updates).length);
+          const countWidth = 24 + 10 * digits;
+          const width = 145 + 10 + 191 + countWidth * 2;
+          function badge(x, label, size, number, tint) {
+            return `<g transform="translate(${x},0)">
+              <rect width="${size + countWidth}" height="32" rx="8" fill="#252336"/>
+              <path d="M${size},0 h${countWidth-8} q8,0 8,8 v16 q0,8 -8,8 h-${countWidth-8}z" fill="${tint}"/>
+              <text x="${size / 2}" y="21" fill="#f3efff">${label}</text>
+              <text x="${size + countWidth/2}" y="21" fill="#181526" font-weight="bold">${number}</text>
+            </g>`;
+          }
+          const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="32" viewBox="0 0 ${width} 32" role="img" aria-labelledby="title">
+            <title id="title">Все выпуски · Скачивания ZIP — ${zip} · Загрузки обновлений — ${updates}</title>
+            <g font-family="DejaVu Sans, Arial, sans-serif" font-size="14" text-anchor="middle">
+            ${badge(0,'Скачивания ZIP',145,zip,'#c7abff')}
+            ${badge(155+countWidth,'Загрузки обновлений',191,updates,'#80f5c4')}
+            </g>
+          </svg>\n`;
+          const branch = 'download-stats';
+          const path = 'totals.svg';
+          const get = url => JSON.parse(gh(api + url));
+          const write = (method, url, data) => JSON.parse(execFileSync('gh',
+            ['api','--method',method,api + url,'--input','-'],
+            {input:JSON.stringify(data), encoding:'utf8'}));
+          const ref = 'heads/' + branch;
+          const head = get('/git/matching-refs/' + ref).find(item => item.ref === 'refs/' + ref);
+          const parents = head ? [head.object.sha] : [];
+          if (head) {
+            const prior = get('/contents/' + path + '?ref=' + head.object.sha);
+            if (Buffer.from(prior.content,'base64').toString('utf8') === svg) {
+              console.log('Counts unchanged');
+              process.exit(0);
+            }
+          }
+          // This dedicated branch contains only the generated image. Never modify main or release assets.
+          const tree = write('POST','/git/trees',{tree:[{path,mode:'100644',type:'blob',content:svg}]});
+          const commit = write('POST','/git/commits',{tree:tree.sha,parents,message:'ZIP ' + zip + ' · updates ' + updates});
+          if (head) write('PATCH','/git/refs/' + ref,{sha:commit.sha,force:false});
+          else write('POST','/git/refs',{ref:'refs/' + ref,sha:commit.sha});
+          NODE
