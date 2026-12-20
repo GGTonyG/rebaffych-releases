@@ -1,5 +1,7 @@
 # Ребаффыч для Windows
 
+[![Скачивания ZIP и загрузки обновлений за все версии](https://raw.githubusercontent.com/GGTonyG/rebaffych-releases/download-stats/totals.svg "По всем выпускам. Повторные скачивания учитываются.")](https://github.com/GGTonyG/rebaffych-releases/releases)
+
 Два независимых таймера ребаффа для Lineage 2. Слева цикл от 1 до 5 минут, справа от 1 до 20 минут. Можно оставить только один. Оба повторяются автоматически.
 
 **[Скачать Ребаффыч 1.6.0 для Windows (ZIP)](https://github.com/GGTonyG/rebaffych-releases/releases/download/v1.6.0/Rebaffych-1.6.0.zip)** · [Все выпуски](https://github.com/GGTonyG/rebaffych-releases/releases)
