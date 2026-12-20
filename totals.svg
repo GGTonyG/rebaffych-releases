@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="434" height="32" viewBox="0 0 434 32" role="img" aria-labelledby="title">
+  <title id="title">Все выпуски · Скачивания ZIP — 30 · Загрузки обновлений — 22</title>
+  <g font-family="DejaVu Sans, Arial, sans-serif" font-size="14" text-anchor="middle">
+  <g transform="translate(0,0)">
+    <rect width="189" height="32" rx="8" fill="#252336"/>
+    <path d="M145,0 h36 q8,0 8,8 v16 q0,8 -8,8 h-36z" fill="#c7abff"/>
+    <text x="72.5" y="21" fill="#f3efff">Скачивания ZIP</text>
+    <text x="167" y="21" fill="#181526" font-weight="bold">30</text>
+  </g>
+  <g transform="translate(199,0)">
+    <rect width="235" height="32" rx="8" fill="#252336"/>
+    <path d="M191,0 h36 q8,0 8,8 v16 q0,8 -8,8 h-36z" fill="#80f5c4"/>
+    <text x="95.5" y="21" fill="#f3efff">Загрузки обновлений</text>
+    <text x="213" y="21" fill="#181526" font-weight="bold">22</text>
+  </g>
+  </g>
+</svg>
